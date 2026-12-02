@@ -15,8 +15,6 @@ const errorMessage = ref('')
 // Aviso cuando el usuario llega aquí porque su sesión expiró (401)
 const sessionExpired = computed(() => route.query.reason === 'expired')
 
-// Solo se acepta una ruta interna (empieza con "/" pero no con "//"),
-// así nadie puede usar ?redirect=https://sitio-malo.com
 function getSafeRedirect() {
   const target = route.query.redirect
   if (typeof target === 'string' && target.startsWith('/') && !target.startsWith('//')) {

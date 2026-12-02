@@ -1,6 +1,19 @@
 <script setup>
 import { RouterLink, RouterView } from 'vue-router'
 import HelloWorld from './components/HelloWorld.vue'
+import { useAuthStore } from '@/stores/auth'
+
+const auth = useAuthStore()
+const router = useRouter()
+
+async function handleLogout() {
+  try {
+    await auth.logout()
+  } catch {
+    // Si el token ya no era válido, el interceptor global se encarga del 401.
+  }
+  router.push({ name: 'login' })
+}
 </script>
 
 <template>
@@ -13,6 +26,11 @@ import HelloWorld from './components/HelloWorld.vue'
       <nav>
         <RouterLink to="/">Home</RouterLink>
         <RouterLink to="/about">About</RouterLink>
+		<RouterLink v-if="auth.isAuthenticated" :to="{ name: 'profile' }">Perfil</RouterLink>
+        <RouterLink v-else :to="{ name: 'login' }">Iniciar sesión</RouterLink>
+        <button v-if="auth.isAuthenticated" type="button" class="logout" @click="handleLogout">
+          Cerrar sesión
+        </button>
       </nav>
     </div>
   </header>
@@ -54,6 +72,16 @@ nav a {
 
 nav a:first-of-type {
   border: 0;
+}
+
+nav .logout {
+  padding: 0 1rem;
+  border: 0;
+  border-left: 1px solid var(--color-border);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
 @media (min-width: 1024px) {
