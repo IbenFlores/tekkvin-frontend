@@ -6,7 +6,13 @@ import { productService } from '../api/products'
 
 const router = useRouter()
 
+// =====================================
+// ESTADOS
+// =====================================
+
 const products = ref([])
+const catalogProducts = ref([])
+
 const loading = ref(true)
 const error = ref('')
 
@@ -15,39 +21,140 @@ const selectedBrand = ref('')
 const search = ref('')
 const sortBy = ref('featured')
 
-// Obtener categorías disponibles a partir de los productos
+// =====================================
+// IMÁGENES DE LOS PRODUCTOS
+// Las imágenes deben estar en public/images/
+// =====================================
+
+function productImage(product) {
+  const brand = product.brand?.name?.toLowerCase() || ''
+  const name = product.name?.toLowerCase() || ''
+
+  if (brand.includes('asus') || name.includes('rog strix')) {
+    return '/images/asus-rog-strix-g16.jpg'
+  }
+
+  if (brand.includes('lenovo') || name.includes('legion')) {
+    return '/images/lenovo-legion-pro-5.jpg'
+  }
+
+  if (brand.includes('nvidia') || name.includes('4070 ti')) {
+    return '/images/nvidia-rtx-4070-ti.jpg'
+  }
+
+  if (brand.includes('lg') || name.includes('ultragear')) {
+    return '/images/lg-ultragear-27.jpg'
+  }
+
+  if (brand.includes('samsung') || name.includes('odyssey')) {
+    return '/images/samsung-odyssey-g5.jpg'
+  }
+
+  return null
+}
+
+// =====================================
+// CATEGORÍAS DISPONIBLES
+// Se obtienen de todos los productos activos
+// =====================================
+
 const categories = computed(() => {
   const values = new Map()
 
-  products.value.forEach(product => {
+  catalogProducts.value.forEach(product => {
     if (product.category?.id != null) {
-      values.set(product.category.id, product.category.name)
+      values.set(
+        product.category.id,
+        product.category.name
+      )
     }
   })
 
-  return [...values].map(([id, name]) => ({ id, name }))
+  return [...values].map(([id, name]) => ({
+    id,
+    name,
+  }))
 })
 
-// Obtener marcas disponibles
+// =====================================
+// MARCAS DISPONIBLES
+// =====================================
+
 const brands = computed(() => {
   const values = new Map()
 
-  products.value.forEach(product => {
+  catalogProducts.value.forEach(product => {
     if (product.brand?.id != null) {
-      values.set(product.brand.id, product.brand.name)
+      values.set(
+        product.brand.id,
+        product.brand.name
+      )
     }
   })
 
-  return [...values].map(([id, name]) => ({ id, name }))
+  return [...values].map(([id, name]) => ({
+    id,
+    name,
+  }))
 })
 
-// Aplicar búsqueda y ordenamiento
+// =====================================
+// CARGAR TODOS LOS PRODUCTOS ACTIVOS
+// Para obtener las opciones de filtros
+// =====================================
+
+async function loadCatalogOptions() {
+  try {
+    catalogProducts.value = await productService.getProducts()
+  } catch (err) {
+    console.error(
+      'Error al cargar las opciones del catálogo:',
+      err
+    )
+  }
+}
+
+// =====================================
+// CONSULTAR PRODUCTOS CON FILTROS
+// =====================================
+
+async function loadProducts() {
+  loading.value = true
+  error.value = ''
+
+  try {
+    const response = await productService.getProducts({
+      category: selectedCategory.value,
+      brand: selectedBrand.value,
+    })
+
+    products.value = response
+  } catch (err) {
+    console.error(
+      'Error al cargar los productos:',
+      err
+    )
+
+    error.value =
+      'No fue posible cargar los productos. Verifica la conexión con el servidor.'
+
+    products.value = []
+  } finally {
+    loading.value = false
+  }
+}
+
+// =====================================
+// BUSCADOR Y ORDENAMIENTO
+// =====================================
+
 const visibleProducts = computed(() => {
   let result = products.value.filter(product => {
     const text = `
       ${product.name || ''}
       ${product.sku || ''}
       ${product.brand?.name || ''}
+      ${product.category?.name || ''}
     `.toLowerCase()
 
     return text.includes(search.value.toLowerCase())
@@ -67,41 +174,25 @@ const visibleProducts = computed(() => {
 
   if (sortBy.value === 'name') {
     result.sort((a, b) =>
-      a.name.localeCompare(b.name)
+      (a.name || '').localeCompare(b.name || '')
     )
   }
 
   return result
 })
 
-// Consultar el backend
-async function loadProducts() {
-  loading.value = true
-  error.value = ''
+// =====================================
+// APLICAR FILTROS
+// =====================================
 
-  try {
-    products.value = await productService.getProducts({
-      category: selectedCategory.value,
-      brand: selectedBrand.value,
-    })
-  } catch (err) {
-    console.error('Error al cargar productos:', err)
-
-    error.value =
-      'No fue posible cargar los productos. Verifica la conexión con el servidor.'
-
-    products.value = []
-  } finally {
-    loading.value = false
-  }
-}
-
-// Cambiar de categoría o marca y volver a consultar
 function applyFilters() {
   loadProducts()
 }
 
-// Limpiar filtros
+// =====================================
+// LIMPIAR FILTROS
+// =====================================
+
 function clearFilters() {
   selectedCategory.value = ''
   selectedBrand.value = ''
@@ -111,23 +202,44 @@ function clearFilters() {
   loadProducts()
 }
 
-// Abrir el detalle del producto
+// =====================================
+// ABRIR DETALLE DEL PRODUCTO
+// =====================================
+
 function openProduct(product) {
   router.push({
     name: 'product-detail',
-    params: { id: product.id },
+    params: {
+      id: product.id,
+    },
   })
 }
 
-onMounted(loadProducts)
+// =====================================
+// INICIAR VISTA
+// =====================================
+
+onMounted(async () => {
+  await Promise.all([
+    loadCatalogOptions(),
+    loadProducts(),
+  ])
+})
 </script>
 
 <template>
   <main class="catalog-page">
 
+    <!-- =================================
+         PORTADA DEL CATÁLOGO
+    ================================== -->
+
     <section class="catalog-hero">
+
       <div>
-        <p class="eyebrow">TEKKVIN · TECNOLOGÍA</p>
+        <p class="eyebrow">
+          TEKKVIN · TECNOLOGÍA
+        </p>
 
         <h1>
           Encuentra tu próxima
@@ -140,13 +252,27 @@ onMounted(loadProducts)
         </p>
       </div>
 
-      <div class="hero-mark">T.</div>
+      <div class="hero-mark">
+        T.
+      </div>
+
     </section>
 
+    <!-- =================================
+         ENCABEZADO DEL CATÁLOGO
+    ================================== -->
+
     <section class="catalog-heading">
+
       <div>
-        <p class="eyebrow">NUESTRO CATÁLOGO</p>
-        <h2>Productos destacados</h2>
+        <p class="eyebrow">
+          NUESTRO CATÁLOGO
+        </p>
+
+        <h2>
+          Productos destacados
+        </h2>
+
         <p class="muted">
           Productos activos disponibles en nuestra tienda.
         </p>
@@ -155,15 +281,24 @@ onMounted(loadProducts)
       <span class="result-count">
         {{ visibleProducts.length }} productos
       </span>
+
     </section>
+
+    <!-- =================================
+         DISTRIBUCIÓN PRINCIPAL
+    ================================== -->
 
     <section class="catalog-layout">
 
-      <!-- Panel de filtros -->
+      <!-- PANEL DE FILTROS -->
+
       <aside class="filter-panel">
 
         <div class="filter-title">
-          <h3>Filtros</h3>
+
+          <h3>
+            Filtros
+          </h3>
 
           <button
             class="text-button"
@@ -171,7 +306,10 @@ onMounted(loadProducts)
           >
             Limpiar
           </button>
+
         </div>
+
+        <!-- FILTRO POR CATEGORÍA -->
 
         <label class="field-label">
           Categoría
@@ -182,7 +320,10 @@ onMounted(loadProducts)
           class="filter-select"
           @change="applyFilters"
         >
-          <option value="">Todas las categorías</option>
+
+          <option value="">
+            Todas las categorías
+          </option>
 
           <option
             v-for="category in categories"
@@ -191,7 +332,10 @@ onMounted(loadProducts)
           >
             {{ category.name }}
           </option>
+
         </select>
+
+        <!-- FILTRO POR MARCA -->
 
         <label class="field-label">
           Marca
@@ -202,7 +346,10 @@ onMounted(loadProducts)
           class="filter-select"
           @change="applyFilters"
         >
-          <option value="">Todas las marcas</option>
+
+          <option value="">
+            Todas las marcas
+          </option>
 
           <option
             v-for="brand in brands"
@@ -211,6 +358,7 @@ onMounted(loadProducts)
           >
             {{ brand.name }}
           </option>
+
         </select>
 
         <div class="filter-note">
@@ -219,25 +367,33 @@ onMounted(loadProducts)
 
       </aside>
 
-      <!-- Catálogo -->
+      <!-- =================================
+           ÁREA DE PRODUCTOS
+      ================================== -->
+
       <div class="products-area">
+
+        <!-- BUSCADOR Y ORDENAMIENTO -->
 
         <div class="toolbar">
 
           <label class="search-box">
+
             <span>⌕</span>
 
             <input
               v-model="search"
               type="search"
-              placeholder="Buscar producto o marca..."
+              placeholder="Buscar producto, marca o SKU..."
             />
+
           </label>
 
           <select
             v-model="sortBy"
             class="sort-select"
           >
+
             <option value="featured">
               Ordenar: destacados
             </option>
@@ -253,23 +409,40 @@ onMounted(loadProducts)
             <option value="name">
               Nombre: A-Z
             </option>
+
           </select>
 
         </div>
 
-        <!-- Cargando -->
-        <div v-if="loading" class="state-panel">
+        <!-- ESTADO DE CARGA -->
+
+        <div
+          v-if="loading"
+          class="state-panel"
+        >
+
           <div class="loader"></div>
-          <p>Cargando productos...</p>
+
+          <p>
+            Cargando productos...
+          </p>
+
         </div>
 
-        <!-- Error -->
+        <!-- ESTADO DE ERROR -->
+
         <div
           v-else-if="error"
           class="state-panel error-panel"
         >
-          <h3>No se pudo cargar el catálogo</h3>
-          <p>{{ error }}</p>
+
+          <h3>
+            No se pudo cargar el catálogo
+          </h3>
+
+          <p>
+            {{ error }}
+          </p>
 
           <button
             class="primary-button"
@@ -277,9 +450,11 @@ onMounted(loadProducts)
           >
             Intentar nuevamente
           </button>
+
         </div>
 
-        <!-- Productos -->
+        <!-- GRILLA DE PRODUCTOS -->
+
         <div
           v-else-if="visibleProducts.length"
           class="product-grid"
@@ -296,22 +471,43 @@ onMounted(loadProducts)
               @click="openProduct(product)"
             >
 
+              <!-- IMAGEN DEL PRODUCTO -->
+
               <div class="product-visual">
 
                 <span class="visual-category">
                   {{ product.category?.name || 'TEKKVIN' }}
                 </span>
 
-                <div class="product-monogram">
-                  {{ (product.name || 'P').charAt(0).toUpperCase() }}
+                <img
+                  v-if="productImage(product)"
+                  :src="productImage(product)"
+                  :alt="product.name"
+                  class="product-image"
+                  loading="lazy"
+                />
+
+                <div
+                  v-else
+                  class="product-monogram"
+                >
+                  {{
+                    (product.name || 'P')
+                      .charAt(0)
+                      .toUpperCase()
+                  }}
                 </div>
+
+                <!-- DISPONIBILIDAD -->
 
                 <span
                   class="stock-tag"
-                  :class="{ 'out-stock': product.current_stock <= 0 }"
+                  :class="{
+                    'out-stock': Number(product.current_stock) <= 0
+                  }"
                 >
                   {{
-                    product.current_stock > 0
+                    Number(product.current_stock) > 0
                       ? 'Disponible'
                       : 'Agotado'
                   }}
@@ -319,26 +515,33 @@ onMounted(loadProducts)
 
               </div>
 
+              <!-- INFORMACIÓN DEL PRODUCTO -->
+
               <div class="product-info">
 
                 <p class="product-brand">
                   {{ product.brand?.name || 'Sin marca' }}
                 </p>
 
-                <h3>{{ product.name }}</h3>
+                <h3>
+                  {{ product.name }}
+                </h3>
 
                 <p class="product-sku">
-                  SKU: {{ product.sku }}
+                  SKU: {{ product.sku || 'No registrado' }}
                 </p>
 
                 <div class="product-card-bottom">
+
                   <strong>
-                    S/ {{ Number(product.sale_price || 0).toFixed(2) }}
+                    S/
+                    {{ Number(product.sale_price || 0).toFixed(2) }}
                   </strong>
 
                   <span class="view-link">
                     Ver detalle →
                   </span>
+
                 </div>
 
               </div>
@@ -349,9 +552,16 @@ onMounted(loadProducts)
 
         </div>
 
-        <!-- Sin resultados -->
-        <div v-else class="state-panel">
-          <h3>No encontramos productos</h3>
+        <!-- SIN RESULTADOS -->
+
+        <div
+          v-else
+          class="state-panel"
+        >
+
+          <h3>
+            No encontramos productos
+          </h3>
 
           <p>
             Prueba cambiando los filtros o el término de búsqueda.
@@ -363,6 +573,7 @@ onMounted(loadProducts)
           >
             Quitar filtros
           </button>
+
         </div>
 
       </div>
