@@ -19,109 +19,107 @@ const handleLogout = async () => {
 </script>
 
 <template>
-  <header class="navbar">
-    <div class="navbar-brand">
-      <RouterLink to="/" class="brand-link">TEKKVIN</RouterLink>
-    </div>
+  <div class="site-shell">
+    <header class="site-header">
+      <RouterLink to="/" class="brand-logo">
+        TEKKVIN<span>.</span>
+      </RouterLink>
 
-    <nav class="navbar-links">
-      <RouterLink to="/">Inicio</RouterLink>
+      <nav class="main-nav">
+        <RouterLink to="/">Catálogo</RouterLink>
+      </nav>
 
-      <template v-if="!authStore.isAuthenticated">
-        <RouterLink to="/login">Iniciar sesión</RouterLink>
-        <RouterLink to="/register" class="btn-nav-register">Registrarse</RouterLink>
-      </template>
+      <div class="header-actions">
+        <span class="header-caption">TECNOLOGÍA PARA TI</span>
 
-      <template v-else>
-        <span class="user-greeting">
-          Hola, {{ authStore.user?.first_name || authStore.user?.email || 'Usuario' }}
-        </span>
-        <button
-          type="button"
-          class="btn-logout"
-          :disabled="loggingOut"
-          @click="handleLogout"
-        >
-          {{ loggingOut ? 'Saliendo...' : 'Cerrar sesión' }}
-        </button>
-      </template>
-    </nav>
-  </header>
+        <template v-if="!authStore.isAuthenticated">
+          <RouterLink to="/login" class="nav-auth-link">Iniciar sesión</RouterLink>
+          <RouterLink to="/register" class="btn-nav-register">Registrarse</RouterLink>
+        </template>
 
-  <main class="main-content">
-    <RouterView />
-  </main>
+        <template v-else>
+          <span class="user-greeting">
+            Hola, {{ authStore.user?.first_name || authStore.user?.email || 'Usuario' }}
+          </span>
+          <button
+            type="button"
+            class="btn-logout"
+            :disabled="loggingOut"
+            @click="handleLogout"
+          >
+            {{ loggingOut ? 'Saliendo...' : 'Cerrar sesión' }}
+          </button>
+        </template>
+      </div>
+    </header>
+
+    <main class="main-wrapper">
+      <RouterView />
+    </main>
+
+    <footer class="site-footer">
+      <span class="footer-logo">TEKKVIN.</span>
+      <span>Tu espacio de tecnología.</span>
+    </footer>
+  </div>
 </template>
 
 <style scoped>
-.navbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1rem 2rem;
-  background-color: #000000;
-  color: #f8fafc;
-  border-bottom: 1px solid #1e293b;
+.main-wrapper {
+  flex: 1;
 }
 
-.brand-link {
-  font-size: 1.35rem;
-  font-weight: 800;
-  color: #ffffff;
-  text-decoration: none;
-  letter-spacing: 0.5px;
-}
-
-.navbar-links {
+.header-actions {
   display: flex;
   align-items: center;
-  gap: 1.25rem;
+  gap: 1.15rem;
 }
 
-.navbar-links a {
-  color: #cbd5e1;
-  text-decoration: none;
-  font-weight: 500;
-  font-size: 0.95rem;
+.nav-auth-link {
+  color: #eeeeee;
+  font-weight: 600;
+  font-size: 0.9rem;
   transition: color 0.2s;
 }
 
-.navbar-links a:hover,
-.navbar-links a.router-link-exact-active {
-  color: #ffffff;
+.nav-auth-link:hover,
+.nav-auth-link.router-link-active {
+  color: #ff253f;
 }
 
 .btn-nav-register {
-  background-color: #eb4d25;
-  color: #ffffff !important;
+  background-color: var(--red, #e00025);
+  color: #ffffff;
   padding: 0.45rem 0.95rem;
   border-radius: 6px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  transition: background-color 0.2s;
 }
 
 .btn-nav-register:hover {
-  background-color: #1d4ed8;
+  background-color: var(--red-hover, #b8001e);
 }
 
 .user-greeting {
-  font-size: 0.9rem;
-  color: #93c5fd;
-  font-weight: 500;
+  font-size: 0.88rem;
+  color: #eeeeee;
+  font-weight: 600;
 }
 
 .btn-logout {
-  background-color: #dc2626;
+  background-color: var(--red, #e00025);
   color: #ffffff;
   border: none;
   padding: 0.45rem 0.95rem;
   border-radius: 6px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 700;
   transition: background-color 0.2s;
 }
 
 .btn-logout:hover:not(:disabled) {
-  background-color: #b91c1c;
+  background-color: var(--red-hover, #b8001e);
 }
 
 .btn-logout:disabled {
@@ -129,9 +127,9 @@ const handleLogout = async () => {
   cursor: not-allowed;
 }
 
-.main-content {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 1rem;
+@media (max-width: 768px) {
+  .header-caption {
+    display: none;
+  }
 }
 </style>
