@@ -1,5 +1,13 @@
 <script setup>
+import { onMounted } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
+import { useCartStore } from './stores/cart'
+
+const cartStore = useCartStore()
+
+onMounted(() => {
+  cartStore.fetchCart()
+})
 </script>
 
 <template>
@@ -12,6 +20,7 @@ import { RouterLink, RouterView } from 'vue-router'
 
       <nav class="main-nav">
         <RouterLink to="/">Catálogo</RouterLink>
+        <RouterLink to="/carrito">Carrito ({{ cartStore.totalItems }})</RouterLink>
       </nav>
 
       <div class="header-caption">
