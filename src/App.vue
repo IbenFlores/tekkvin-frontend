@@ -1,85 +1,137 @@
 <script setup>
-import { RouterLink, RouterView } from 'vue-router'
-import HelloWorld from './components/HelloWorld.vue'
+import { ref } from 'vue'
+import { RouterLink, RouterView, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+
+const authStore = useAuthStore()
+const router = useRouter()
+const loggingOut = ref(false)
+
+const handleLogout = async () => {
+  loggingOut.value = true
+  try {
+    await authStore.logout()
+    router.push('/login')
+  } finally {
+    loggingOut.value = false
+  }
+}
 </script>
 
 <template>
-  <header>
-    <img alt="Vue logo" class="logo" src="@/assets/logo.svg" width="125" height="125" />
-
-    <div class="wrapper">
-      <HelloWorld msg="You did it!" />
-
-      <nav>
-        <RouterLink to="/">Home</RouterLink>
-        <RouterLink to="/about">About</RouterLink>
-      </nav>
+  <header class="navbar">
+    <div class="navbar-brand">
+      <RouterLink to="/" class="brand-link">TEKKVIN</RouterLink>
     </div>
+
+    <nav class="navbar-links">
+      <RouterLink to="/">Inicio</RouterLink>
+
+      <template v-if="!authStore.isAuthenticated">
+        <RouterLink to="/login">Iniciar sesión</RouterLink>
+        <RouterLink to="/register" class="btn-nav-register">Registrarse</RouterLink>
+      </template>
+
+      <template v-else>
+        <span class="user-greeting">
+          Hola, {{ authStore.user?.first_name || authStore.user?.email || 'Usuario' }}
+        </span>
+        <button
+          type="button"
+          class="btn-logout"
+          :disabled="loggingOut"
+          @click="handleLogout"
+        >
+          {{ loggingOut ? 'Saliendo...' : 'Cerrar sesión' }}
+        </button>
+      </template>
+    </nav>
   </header>
 
-  <RouterView />
+  <main class="main-content">
+    <RouterView />
+  </main>
 </template>
 
 <style scoped>
-header {
-  line-height: 1.5;
-  max-height: 100vh;
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 2rem;
+  background-color: #000000;
+  color: #f8fafc;
+  border-bottom: 1px solid #1e293b;
 }
 
-.logo {
-  display: block;
-  margin: 0 auto 2rem;
+.brand-link {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #ffffff;
+  text-decoration: none;
+  letter-spacing: 0.5px;
 }
 
-nav {
-  width: 100%;
-  font-size: 12px;
-  text-align: center;
-  margin-top: 2rem;
+.navbar-links {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
 }
 
-nav a.router-link-exact-active {
-  color: var(--color-text);
+.navbar-links a {
+  color: #cbd5e1;
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 0.95rem;
+  transition: color 0.2s;
 }
 
-nav a.router-link-exact-active:hover {
-  background-color: transparent;
+.navbar-links a:hover,
+.navbar-links a.router-link-exact-active {
+  color: #ffffff;
 }
 
-nav a {
-  display: inline-block;
-  padding: 0 1rem;
-  border-left: 1px solid var(--color-border);
+.btn-nav-register {
+  background-color: #eb4d25;
+  color: #ffffff !important;
+  padding: 0.45rem 0.95rem;
+  border-radius: 6px;
 }
 
-nav a:first-of-type {
-  border: 0;
+.btn-nav-register:hover {
+  background-color: #1d4ed8;
 }
 
-@media (min-width: 1024px) {
-  header {
-    display: flex;
-    place-items: center;
-    padding-right: calc(var(--section-gap) / 2);
-  }
+.user-greeting {
+  font-size: 0.9rem;
+  color: #93c5fd;
+  font-weight: 500;
+}
 
-  .logo {
-    margin: 0 2rem 0 0;
-  }
+.btn-logout {
+  background-color: #dc2626;
+  color: #ffffff;
+  border: none;
+  padding: 0.45rem 0.95rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
 
-  header .wrapper {
-    display: flex;
-    place-items: flex-start;
-    flex-wrap: wrap;
-  }
+.btn-logout:hover:not(:disabled) {
+  background-color: #b91c1c;
+}
 
-  nav {
-    text-align: left;
-    margin-left: -1rem;
-    font-size: 1rem;
+.btn-logout:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
 
-    padding: 1rem 0;
-    margin-top: 1rem;
-  }
+.main-content {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1rem;
 }
 </style>
