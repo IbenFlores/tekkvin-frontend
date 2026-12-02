@@ -17,6 +17,11 @@ const router = createRouter({
       props: true,
     },
     {
+      path: '/carrito',
+      name: 'cart',
+      component: () => import('../views/CartView.vue'),
+    },
+    {
       path: '/login',
       name: 'login',
       component: () => import('../views/LoginView.vue'),
@@ -32,30 +37,11 @@ const router = createRouter({
       path: '/:pathMatch(.*)*',
       redirect: '/',
     },
-    {
-      path: '/login',
-      name: 'login',
-      component: () => import('../views/LoginView.vue'),
-      meta: { guestOnly: true },
-    },
-    {
-      path: '/register',
-      name: 'register',
-      component: () => import('../views/RegisterView.vue'),
-      meta: { guestOnly: true },
-    },
   ],
 
   scrollBehavior() {
     return { top: 0 }
   },
-})
-
-router.beforeEach((to) => {
-  const authStore = useAuthStore()
-  if (to.meta.guestOnly && authStore.isAuthenticated) {
-    return { name: 'home' }
-  }
 })
 
 router.beforeEach((to) => {

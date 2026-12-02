@@ -1,11 +1,26 @@
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { useCartStore } from '@/stores/cart'
 
 const authStore = useAuthStore()
+const cartStore = useCartStore()
 const router = useRouter()
 const loggingOut = ref(false)
+
+onMounted(async () => {
+  if (authStore.isAuthenticated && !authStore.user) {
+    try {
+      await authStore.fetchProfile()
+    } catch (err) {
+      authStore.clearSession()
+    }
+  }
+  if (authStore.isAuthenticated) {
+    cartStore.fetchCart()
+  }
+})
 
 const handleLogout = async () => {
   loggingOut.value = true
@@ -13,6 +28,7 @@ const handleLogout = async () => {
     await authStore.logout()
     router.push('/login')
   } finally {
+    cartStore.clearCartLocal()
     loggingOut.value = false
   }
 }
@@ -27,6 +43,7 @@ const handleLogout = async () => {
 
       <nav class="main-nav">
         <RouterLink to="/">Catálogo</RouterLink>
+        <RouterLink to="/carrito">Carrito ({{ cartStore.totalItems }})</RouterLink>
       </nav>
 
       <div class="header-actions">
@@ -65,6 +82,12 @@ const handleLogout = async () => {
 </template>
 
 <style scoped>
+.main-nav {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
 .main-wrapper {
   flex: 1;
 }
