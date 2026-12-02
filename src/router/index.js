@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import CartView from '../views/CartView.vue';
+import { useAuthStore } from '@/stores/auth'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -19,7 +19,19 @@ const router = createRouter({
     {
       path: '/carrito',
       name: 'cart',
-      component: CartView,
+      component: () => import('../views/CartView.vue'),
+    },
+    {
+      path: '/login',
+      name: 'login',
+      component: () => import('../views/LoginView.vue'),
+      meta: { guestOnly: true },
+    },
+    {
+      path: '/register',
+      name: 'register',
+      component: () => import('../views/RegisterView.vue'),
+      meta: { guestOnly: true },
     },
     {
       path: '/:pathMatch(.*)*',
@@ -30,6 +42,13 @@ const router = createRouter({
   scrollBehavior() {
     return { top: 0 }
   },
+})
+
+router.beforeEach((to) => {
+  const authStore = useAuthStore()
+  if (to.meta.guestOnly && authStore.isAuthenticated) {
+    return { name: 'home' }
+  }
 })
 
 export default router
