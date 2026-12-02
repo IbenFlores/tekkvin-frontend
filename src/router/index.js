@@ -59,6 +59,8 @@ router.beforeEach((to) => {
 
   if (to.meta.guestOnly && authStore.isAuthenticated) {
     return { name: 'profile' }
+  if (to.meta.guestOnly && authStore.isAuthenticated) {
+    return { name: 'home' }
   }
 })
 
