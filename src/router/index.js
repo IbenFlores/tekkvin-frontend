@@ -20,6 +20,25 @@ const router = createRouter({
       path: '/carrito',
       name: 'cart',
       component: () => import('../views/CartView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/checkout',
+      name: 'checkout',
+      component: () => import('../views/CheckoutView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/pedidos',
+      name: 'orders',
+      component: () => import('../views/OrdersView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/pedidos/:id',
+      name: 'order-detail',
+      component: () => import('../views/OrderDetailView.vue'),
+      meta: { requiresAuth: true },
     },
     {
       path: '/login',
@@ -48,6 +67,9 @@ router.beforeEach((to) => {
   const authStore = useAuthStore()
   if (to.meta.guestOnly && authStore.isAuthenticated) {
     return { name: 'home' }
+  }
+  if (to.meta.requiresAuth && !authStore.isAuthenticated) {
+    return { name: 'login' }
   }
 })
 

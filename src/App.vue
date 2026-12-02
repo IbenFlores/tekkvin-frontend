@@ -3,9 +3,11 @@ import { onMounted, ref } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useCartStore } from '@/stores/cart'
+import { useOrdersStore } from '@/stores/orders'
 
 const authStore = useAuthStore()
 const cartStore = useCartStore()
+const ordersStore = useOrdersStore()
 const router = useRouter()
 const loggingOut = ref(false)
 
@@ -29,6 +31,7 @@ const handleLogout = async () => {
     router.push('/login')
   } finally {
     cartStore.clearCartLocal()
+    ordersStore.clearOrders()
     loggingOut.value = false
   }
 }
@@ -44,6 +47,7 @@ const handleLogout = async () => {
       <nav class="main-nav">
         <RouterLink to="/">Catálogo</RouterLink>
         <RouterLink to="/carrito">Carrito ({{ cartStore.totalItems }})</RouterLink>
+        <RouterLink v-if="authStore.isAuthenticated" to="/pedidos">Mis pedidos</RouterLink>
       </nav>
 
       <div class="header-actions">
