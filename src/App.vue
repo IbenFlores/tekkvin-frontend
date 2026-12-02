@@ -15,7 +15,7 @@ onMounted(async () => {
   if (authStore.isAuthenticated && !authStore.user) {
     try {
       await authStore.fetchProfile()
-    } catch (err) {
+    } catch {
       authStore.clearSession()
     }
   }
@@ -28,11 +28,13 @@ const handleLogout = async () => {
   loggingOut.value = true
   try {
     await authStore.logout()
-    router.push('/login')
+  } catch {
+    // Si el token ya expiró, el interceptor se encarga del 401
   } finally {
     cartStore.clearCartLocal()
     ordersStore.clearOrders()
     loggingOut.value = false
+    router.push({ name: 'login' })
   }
 }
 </script>
@@ -59,9 +61,9 @@ const handleLogout = async () => {
         </template>
 
         <template v-else>
-          <span class="user-greeting">
-            Hola, {{ authStore.user?.first_name || authStore.user?.email || 'Usuario' }}
-          </span>
+          <RouterLink :to="{ name: 'profile' }" class="nav-auth-link">
+            Hola, {{ authStore.user?.first_name || authStore.user?.email || 'Mi Perfil' }}
+          </RouterLink>
           <button
             type="button"
             class="btn-logout"
@@ -126,12 +128,6 @@ const handleLogout = async () => {
 
 .btn-nav-register:hover {
   background-color: var(--red-hover, #b8001e);
-}
-
-.user-greeting {
-  font-size: 0.88rem;
-  color: #eeeeee;
-  font-weight: 600;
 }
 
 .btn-logout {
