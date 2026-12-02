@@ -1,10 +1,25 @@
 <script setup>
-import { RouterLink, RouterView } from 'vue-router'
+import { ref } from 'vue'
+import { RouterLink, RouterView, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+
+const authStore = useAuthStore()
+const router = useRouter()
+const loggingOut = ref(false)
+
+const handleLogout = async () => {
+  loggingOut.value = true
+  try {
+    await authStore.logout()
+    router.push('/login')
+  } finally {
+    loggingOut.value = false
+  }
+}
 </script>
 
 <template>
   <div class="site-shell">
-
     <header class="site-header">
       <RouterLink to="/" class="brand-logo">
         TEKKVIN<span>.</span>
@@ -14,17 +29,107 @@ import { RouterLink, RouterView } from 'vue-router'
         <RouterLink to="/">Catálogo</RouterLink>
       </nav>
 
-      <div class="header-caption">
-        TECNOLOGÍA PARA TI
+      <div class="header-actions">
+        <span class="header-caption">TECNOLOGÍA PARA TI</span>
+
+        <template v-if="!authStore.isAuthenticated">
+          <RouterLink to="/login" class="nav-auth-link">Iniciar sesión</RouterLink>
+          <RouterLink to="/register" class="btn-nav-register">Registrarse</RouterLink>
+        </template>
+
+        <template v-else>
+          <span class="user-greeting">
+            Hola, {{ authStore.user?.first_name || authStore.user?.email || 'Usuario' }}
+          </span>
+          <button
+            type="button"
+            class="btn-logout"
+            :disabled="loggingOut"
+            @click="handleLogout"
+          >
+            {{ loggingOut ? 'Saliendo...' : 'Cerrar sesión' }}
+          </button>
+        </template>
       </div>
     </header>
 
-    <RouterView />
+    <main class="main-wrapper">
+      <RouterView />
+    </main>
 
     <footer class="site-footer">
       <span class="footer-logo">TEKKVIN.</span>
       <span>Tu espacio de tecnología.</span>
     </footer>
-
   </div>
 </template>
+
+<style scoped>
+.main-wrapper {
+  flex: 1;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+}
+
+.nav-auth-link {
+  color: #eeeeee;
+  font-weight: 600;
+  font-size: 0.9rem;
+  transition: color 0.2s;
+}
+
+.nav-auth-link:hover,
+.nav-auth-link.router-link-active {
+  color: #ff253f;
+}
+
+.btn-nav-register {
+  background-color: var(--red, #e00025);
+  color: #ffffff;
+  padding: 0.45rem 0.95rem;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  transition: background-color 0.2s;
+}
+
+.btn-nav-register:hover {
+  background-color: var(--red-hover, #b8001e);
+}
+
+.user-greeting {
+  font-size: 0.88rem;
+  color: #eeeeee;
+  font-weight: 600;
+}
+
+.btn-logout {
+  background-color: var(--red, #e00025);
+  color: #ffffff;
+  border: none;
+  padding: 0.45rem 0.95rem;
+  border-radius: 6px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  transition: background-color 0.2s;
+}
+
+.btn-logout:hover:not(:disabled) {
+  background-color: var(--red-hover, #b8001e);
+}
+
+.btn-logout:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+  .header-caption {
+    display: none;
+  }
+}
+</style>
