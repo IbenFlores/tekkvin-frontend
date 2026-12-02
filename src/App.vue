@@ -1,113 +1,154 @@
 <script setup>
+import { onMounted, ref } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
-import HelloWorld from './components/HelloWorld.vue'
 import { useAuthStore } from '@/stores/auth'
+import { useCartStore } from '@/stores/cart'
 
-const auth = useAuthStore()
+const authStore = useAuthStore()
+const cartStore = useCartStore()
 const router = useRouter()
+const loggingOut = ref(false)
 
-async function handleLogout() {
-  try {
-    await auth.logout()
-  } catch {
-    // Si el token ya no era válido, el interceptor global se encarga del 401.
+onMounted(async () => {
+  if (authStore.isAuthenticated && !authStore.user) {
+    try {
+      await authStore.fetchProfile()
+    } catch {
+      authStore.clearSession()
+    }
   }
-  router.push({ name: 'login' })
+  if (authStore.isAuthenticated) {
+    cartStore.fetchCart()
+  }
+})
+
+const handleLogout = async () => {
+  loggingOut.value = true
+  try {
+    await authStore.logout()
+  } catch {
+    // Si el token ya expiró, el interceptor se encarga del 401
+  } finally {
+    cartStore.clearCartLocal()
+    loggingOut.value = false
+    router.push({ name: 'login' })
+  }
 }
 </script>
 
 <template>
-  <header>
-    <img alt="Vue logo" class="logo" src="@/assets/logo.svg" width="125" height="125" />
+  <div class="site-shell">
+    <header class="site-header">
+      <RouterLink to="/" class="brand-logo">
+        TEKKVIN<span>.</span>
+      </RouterLink>
 
-    <div class="wrapper">
-      <HelloWorld msg="You did it!" />
-
-      <nav>
-        <RouterLink to="/">Home</RouterLink>
-        <RouterLink to="/about">About</RouterLink>
-		<RouterLink v-if="auth.isAuthenticated" :to="{ name: 'profile' }">Perfil</RouterLink>
-        <RouterLink v-else :to="{ name: 'login' }">Iniciar sesión</RouterLink>
-        <button v-if="auth.isAuthenticated" type="button" class="logout" @click="handleLogout">
-          Cerrar sesión
-        </button>
+      <nav class="main-nav">
+        <RouterLink to="/">Catálogo</RouterLink>
+        <RouterLink to="/carrito">Carrito ({{ cartStore.totalItems }})</RouterLink>
       </nav>
-    </div>
-  </header>
 
-  <RouterView />
+      <div class="header-actions">
+        <span class="header-caption">TECNOLOGÍA PARA TI</span>
+
+        <template v-if="!authStore.isAuthenticated">
+          <RouterLink to="/login" class="nav-auth-link">Iniciar sesión</RouterLink>
+          <RouterLink to="/register" class="btn-nav-register">Registrarse</RouterLink>
+        </template>
+
+        <template v-else>
+          <RouterLink :to="{ name: 'profile' }" class="nav-auth-link">
+            Hola, {{ authStore.user?.first_name || authStore.user?.email || 'Mi Perfil' }}
+          </RouterLink>
+          <button
+            type="button"
+            class="btn-logout"
+            :disabled="loggingOut"
+            @click="handleLogout"
+          >
+            {{ loggingOut ? 'Saliendo...' : 'Cerrar sesión' }}
+          </button>
+        </template>
+      </div>
+    </header>
+
+    <main class="main-wrapper">
+      <RouterView />
+    </main>
+
+    <footer class="site-footer">
+      <span class="footer-logo">TEKKVIN.</span>
+      <span>Tu espacio de tecnología.</span>
+    </footer>
+  </div>
 </template>
 
 <style scoped>
-header {
-  line-height: 1.5;
-  max-height: 100vh;
+.main-nav {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
 }
 
-.logo {
-  display: block;
-  margin: 0 auto 2rem;
+.main-wrapper {
+  flex: 1;
 }
 
-nav {
-  width: 100%;
-  font-size: 12px;
-  text-align: center;
-  margin-top: 2rem;
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
 }
 
-nav a.router-link-exact-active {
-  color: var(--color-text);
+.nav-auth-link {
+  color: #eeeeee;
+  font-weight: 600;
+  font-size: 0.9rem;
+  transition: color 0.2s;
 }
 
-nav a.router-link-exact-active:hover {
-  background-color: transparent;
+.nav-auth-link:hover,
+.nav-auth-link.router-link-active {
+  color: #ff253f;
 }
 
-nav a {
-  display: inline-block;
-  padding: 0 1rem;
-  border-left: 1px solid var(--color-border);
+.btn-nav-register {
+  background-color: var(--red, #e00025);
+  color: #ffffff;
+  padding: 0.45rem 0.95rem;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  transition: background-color 0.2s;
 }
 
-nav a:first-of-type {
-  border: 0;
+.btn-nav-register:hover {
+  background-color: var(--red-hover, #b8001e);
 }
 
-nav .logout {
-  padding: 0 1rem;
-  border: 0;
-  border-left: 1px solid var(--color-border);
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
+.btn-logout {
+  background-color: var(--red, #e00025);
+  color: #ffffff;
+  border: none;
+  padding: 0.45rem 0.95rem;
+  border-radius: 6px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  transition: background-color 0.2s;
 }
 
-@media (min-width: 1024px) {
-  header {
-    display: flex;
-    place-items: center;
-    padding-right: calc(var(--section-gap) / 2);
-  }
+.btn-logout:hover:not(:disabled) {
+  background-color: var(--red-hover, #b8001e);
+}
 
-  .logo {
-    margin: 0 2rem 0 0;
-  }
+.btn-logout:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
 
-  header .wrapper {
-    display: flex;
-    place-items: flex-start;
-    flex-wrap: wrap;
-  }
-
-  nav {
-    text-align: left;
-    margin-left: -1rem;
-    font-size: 1rem;
-
-    padding: 1rem 0;
-    margin-top: 1rem;
+@media (max-width: 768px) {
+  .header-caption {
+    display: none;
   }
 }
 </style>
