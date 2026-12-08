@@ -25,4 +25,12 @@ export const cartApi = {
   removeItem(cartId, itemId) {
     return apiClient.delete(`/carritos/${cartId}/items/${itemId}/`);
   },
+
+  applyCoupon(cartId, code) {
+    return apiClient.post(`/carritos/${cartId}/cupon/`, { code });
+  },
+
+  removeCoupon(cartId) {
+    return apiClient.delete(`/carritos/${cartId}/cupon/`);
+  },
 };
