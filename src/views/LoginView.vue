@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import RecaptchaWidget from '@/components/RecaptchaWidget.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -11,22 +12,35 @@ const form = ref({
   password: '',
 })
 
+const captchaToken = ref('')
+const recaptchaRef = ref(null)
 const loading = ref(false)
 const errorMessage = ref('')
 
 const handleLogin = async () => {
   errorMessage.value = ''
+
+  if (!captchaToken.value) {
+    errorMessage.value = 'Por favor, completa la verificación CAPTCHA antes de continuar.'
+    return
+  }
+
   loading.value = true
 
   try {
     await authStore.login({
       email: form.value.email,
       password: form.value.password,
+      captcha_token: captchaToken.value,
     })
     router.push('/')
   } catch (error) {
+    recaptchaRef.value?.reset()
+    captchaToken.value = ''
     const data = error.response?.data
-    if (data?.non_field_errors) {
+    if (data?.captcha_token) {
+      errorMessage.value = Array.isArray(data.captcha_token) ? data.captcha_token[0] : data.captcha_token
+    } else if (data?.non_field_errors) {
       errorMessage.value = data.non_field_errors[0]
     } else if (data?.detail) {
       errorMessage.value = data.detail
@@ -73,6 +87,12 @@ const handleLogin = async () => {
             required
           />
         </div>
+
+        <RecaptchaWidget
+          ref="recaptchaRef"
+          @verified="(token) => (captchaToken = token)"
+          @expired="() => (captchaToken = '')"
+        />
 
         <button type="submit" class="btn-primary" :disabled="loading">
           {{ loading ? 'Ingresando...' : 'Ingresar' }}
@@ -176,7 +196,7 @@ input:focus {
 }
 
 .btn-primary:hover:not(:disabled) {
-  background-color: #1d4ed8;
+  background-color: #c82d16;
 }
 
 .btn-primary:disabled {

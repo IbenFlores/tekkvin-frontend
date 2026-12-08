@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import RecaptchaWidget from '@/components/RecaptchaWidget.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -13,11 +14,19 @@ const form = ref({
   password: '',
 })
 
+const captchaToken = ref('')
+const recaptchaRef = ref(null)
 const loading = ref(false)
 const errors = ref([])
 
 const handleRegister = async () => {
   errors.value = []
+
+  if (!captchaToken.value) {
+    errors.value = ['Por favor, completa la verificación CAPTCHA antes de registrarte.']
+    return
+  }
+
   loading.value = true
 
   try {
@@ -26,13 +35,16 @@ const handleRegister = async () => {
       last_name: form.value.last_name.trim(),
       email: form.value.email.trim(),
       password: form.value.password,
+      captcha_token: captchaToken.value,
     })
     router.push('/')
   } catch (error) {
+    recaptchaRef.value?.reset()
+    captchaToken.value = ''
     const data = error.response?.data
     if (data && typeof data === 'object') {
       const collected = []
-      for (const [field, messages] of Object.entries(data)) {
+      for (const [, messages] of Object.entries(data)) {
         if (Array.isArray(messages)) {
           collected.push(...messages)
         } else if (typeof messages === 'string') {
@@ -110,6 +122,12 @@ const handleRegister = async () => {
           />
           <small class="hint">Usa al menos 8 caracteres combinando letras, números o símbolos.</small>
         </div>
+
+        <RecaptchaWidget
+          ref="recaptchaRef"
+          @verified="(token) => (captchaToken = token)"
+          @expired="() => (captchaToken = '')"
+        />
 
         <button type="submit" class="btn-primary" :disabled="loading">
           {{ loading ? 'Registrando...' : 'Registrarme' }}
