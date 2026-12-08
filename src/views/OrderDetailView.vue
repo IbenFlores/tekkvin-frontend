@@ -2,6 +2,7 @@
 import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useOrdersStore } from '@/stores/orders'
+import PriceTag from '@/components/PriceTag.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -86,7 +87,12 @@ const handleCancel = async () => {
           <div class="item-info">
             <h3>{{ item.name }}</h3>
             <p>
-              Cantidad: {{ item.quantity }} × S/ {{ Number(item.unit_price || 0).toFixed(2) }}
+              Cantidad: {{ item.quantity }} ×
+              <PriceTag
+                :price="item.unit_price"
+                :list-price="item.list_price"
+                :percent="item.discount_percentage"
+              />
             </p>
           </div>
 
@@ -97,6 +103,17 @@ const handleCancel = async () => {
       </div>
 
       <div class="receipt-divider"></div>
+
+      <div class="receipt-breakdown">
+        <div class="breakdown-row">
+          <span>Subtotal</span>
+          <span>S/ {{ Number(order.subtotal || 0).toFixed(2) }}</span>
+        </div>
+        <div v-if="order.coupon_code" class="breakdown-row discount-row">
+          <span>Cupón {{ order.coupon_code }}</span>
+          <span>− S/ {{ Number(order.coupon_discount || 0).toFixed(2) }}</span>
+        </div>
+      </div>
 
       <div class="receipt-footer">
         <div class="receipt-total">
@@ -287,6 +304,25 @@ const handleCancel = async () => {
   align-items: center;
   gap: 1rem;
   flex-wrap: wrap;
+}
+
+.receipt-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.breakdown-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.92rem;
+  color: #4b5563;
+}
+
+.discount-row {
+  color: #15803d;
+  font-weight: 700;
 }
 
 .receipt-total {

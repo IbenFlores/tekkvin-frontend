@@ -2,6 +2,8 @@
 import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCartStore } from '@/stores/cart'
+import PriceTag from '@/components/PriceTag.vue'
+import CouponBox from '@/components/CouponBox.vue'
 
 const router = useRouter()
 const cartStore = useCartStore()
@@ -63,7 +65,12 @@ onMounted(() => {
           <div class="item-info">
             <h2 class="item-title">{{ item.name }}</h2>
             <p class="item-unit-price">
-              Precio unitario: <span>S/ {{ Number(item.unit_price || 0).toFixed(2) }}</span>
+              Precio unitario:
+              <PriceTag
+                :price="item.unit_price"
+                :list-price="item.list_price"
+                :percent="item.discount_percentage"
+              />
             </p>
           </div>
 
@@ -109,7 +116,15 @@ onMounted(() => {
         <div class="summary-rows">
           <div class="summary-row">
             <span>Productos ({{ cartStore.totalItems }})</span>
-            <span>S/ {{ Number(cartStore.total).toFixed(2) }}</span>
+            <span>S/ {{ Number(cartStore.listTotal).toFixed(2) }}</span>
+          </div>
+          <div v-if="cartStore.hasProductDiscount" class="summary-row discount-row">
+            <span>Descuento en productos</span>
+            <span>− S/ {{ Number(cartStore.productsDiscount).toFixed(2) }}</span>
+          </div>
+          <div v-if="cartStore.hasCouponDiscount" class="summary-row discount-row">
+            <span>Cupón {{ cartStore.coupon?.code }}</span>
+            <span>− S/ {{ Number(cartStore.couponDiscount).toFixed(2) }}</span>
           </div>
           <div class="summary-row">
             <span>Estado</span>
@@ -120,6 +135,8 @@ onMounted(() => {
         </div>
 
         <div class="summary-divider"></div>
+
+        <CouponBox />
 
         <div class="summary-total">
           <span>Total a pagar</span>
@@ -383,6 +400,11 @@ onMounted(() => {
   align-items: center;
   font-size: 0.92rem;
   color: #4b5563;
+}
+
+.discount-row {
+  color: #15803d;
+  font-weight: 700;
 }
 
 .status-pill {

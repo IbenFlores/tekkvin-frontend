@@ -4,6 +4,8 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useCartStore } from '@/stores/cart'
 import { useOrdersStore } from '@/stores/orders'
+import PriceTag from '@/components/PriceTag.vue'
+import CouponBox from '@/components/CouponBox.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -110,7 +112,12 @@ const handleConfirmOrder = async () => {
               <div class="item-details">
                 <h3>{{ item.name }}</h3>
                 <p>
-                  {{ item.quantity }} × S/ {{ Number(item.unit_price || 0).toFixed(2) }}
+                  {{ item.quantity }} ×
+                  <PriceTag
+                    :price="item.unit_price"
+                    :list-price="item.list_price"
+                    :percent="item.discount_percentage"
+                  />
                 </p>
               </div>
 
@@ -132,6 +139,18 @@ const handleConfirmOrder = async () => {
             <span>{{ cartStore.totalItems }}</span>
           </div>
           <div class="summary-row">
+            <span>Subtotal</span>
+            <span>S/ {{ Number(cartStore.listTotal).toFixed(2) }}</span>
+          </div>
+          <div v-if="cartStore.hasProductDiscount" class="summary-row discount-row">
+            <span>Descuento en productos</span>
+            <span>− S/ {{ Number(cartStore.productsDiscount).toFixed(2) }}</span>
+          </div>
+          <div v-if="cartStore.hasCouponDiscount" class="summary-row discount-row">
+            <span>Cupón {{ cartStore.coupon?.code }}</span>
+            <span>− S/ {{ Number(cartStore.couponDiscount).toFixed(2) }}</span>
+          </div>
+          <div class="summary-row">
             <span>Moneda</span>
             <span>Soles (PEN)</span>
           </div>
@@ -142,6 +161,8 @@ const handleConfirmOrder = async () => {
         </div>
 
         <div class="summary-divider"></div>
+
+        <CouponBox />
 
         <div class="summary-total">
           <span>Total a pagar</span>
@@ -358,6 +379,11 @@ const handleConfirmOrder = async () => {
   align-items: center;
   font-size: 0.92rem;
   color: #4b5563;
+}
+
+.discount-row {
+  color: #15803d;
+  font-weight: 700;
 }
 
 .stock-pill {

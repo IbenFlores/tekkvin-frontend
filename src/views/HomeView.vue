@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { productService } from '../api/products'
+import PriceTag from '../components/PriceTag.vue'
 
 const router = useRouter()
 
@@ -304,10 +305,10 @@ const visibleProducts = computed(() => {
   })
 
   if (sortBy.value === 'price-asc') {
-    return [...filtered].sort((a, b) => Number(a.sale_price) - Number(b.sale_price))
+    return [...filtered].sort((a, b) => Number(a.final_price ?? a.sale_price) - Number(b.final_price ?? b.sale_price))
   }
   if (sortBy.value === 'price-desc') {
-    return [...filtered].sort((a, b) => Number(b.sale_price) - Number(a.sale_price))
+    return [...filtered].sort((a, b) => Number(b.final_price ?? b.sale_price) - Number(a.final_price ?? a.sale_price))
   }
   if (sortBy.value === 'name') {
     return [...filtered].sort((a, b) => (a.name || '').localeCompare(b.name || ''))
@@ -634,6 +635,10 @@ onMounted(async () => {
                 {{ product.category?.name || 'TEKKVIN' }}
               </span>
 
+              <span v-if="product.has_discount" class="discount-badge">
+                -{{ Number(product.discount_percentage) }}%
+              </span>
+
               <img
                 v-if="productImage(product)"
                 :src="productImage(product)"
@@ -679,7 +684,12 @@ onMounted(async () => {
                 </p>
 
                 <div class="product-card-bottom">
-                  <strong>{{ formatPrice(product.sale_price) }}</strong>
+                  <PriceTag
+                    class="card-price"
+                    :price="product.final_price ?? product.sale_price"
+                    :list-price="product.has_discount ? product.sale_price : null"
+                    :percent="product.discount_percentage"
+                  />
                   <span class="view-link">Ver detalle →</span>
                 </div>
               </div>
@@ -1276,6 +1286,25 @@ onMounted(async () => {
 .product-card-bottom strong {
   font-size: 17px;
   color: #171717;
+}
+
+.card-price {
+  font-size: 17px;
+  font-weight: 700;
+  color: #171717;
+}
+
+.discount-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  padding: 4px 9px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffffff;
+  background: #e00025;
+  border-radius: 6px;
 }
 
 .view-link {

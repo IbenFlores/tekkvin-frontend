@@ -16,6 +16,14 @@ export const useCartStore = defineStore('cart', {
     cartId: localStorage.getItem('cart_id') || null,
     items: [],
     total: '0.00',
+    listTotal: '0.00',
+    productsDiscount: '0.00',
+    subtotal: '0.00',
+    coupon: null,
+    couponDiscount: '0.00',
+    couponWarning: null,
+    couponLoading: false,
+    couponError: null,
     loading: false,
     error: null,
   }),
@@ -23,6 +31,8 @@ export const useCartStore = defineStore('cart', {
   getters: {
     totalItems: (state) =>
       state.items.reduce((acc, item) => acc + Number(item.quantity || 0), 0),
+    hasProductDiscount: (state) => Number(state.productsDiscount) > 0,
+    hasCouponDiscount: (state) => Number(state.couponDiscount) > 0,
   },
 
   actions: {
@@ -35,12 +45,25 @@ export const useCartStore = defineStore('cart', {
       localStorage.setItem('cart_id', String(data.id));
       this.items = data.items || [];
       this.total = data.total || '0.00';
+      this.listTotal = data.list_total || '0.00';
+      this.productsDiscount = data.products_discount || '0.00';
+      this.subtotal = data.subtotal || '0.00';
+      this.coupon = data.coupon || null;
+      this.couponDiscount = data.coupon_discount || '0.00';
+      this.couponWarning = data.coupon_warning || null;
     },
 
     clearCartLocal() {
       this.cartId = null;
       this.items = [];
       this.total = '0.00';
+      this.listTotal = '0.00';
+      this.productsDiscount = '0.00';
+      this.subtotal = '0.00';
+      this.coupon = null;
+      this.couponDiscount = '0.00';
+      this.couponWarning = null;
+      this.couponError = null;
       localStorage.removeItem('cart_id');
     },
 
@@ -146,6 +169,43 @@ export const useCartStore = defineStore('cart', {
         );
       } finally {
         this.loading = false;
+      }
+    },
+
+    // Devuelve true si el cupón se aplicó. Si falla, deja el motivo en couponError.
+    async applyCoupon(code) {
+      if (!this.cartId) return false;
+      this.couponLoading = true;
+      this.couponError = null;
+      try {
+        const { data } = await cartApi.applyCoupon(this.cartId, code);
+        this.applyCartResponse(data);
+        return true;
+      } catch (err) {
+        this.couponError = extractErrorMessage(
+          err,
+          'No se pudo aplicar el cupón.'
+        );
+        return false;
+      } finally {
+        this.couponLoading = false;
+      }
+    },
+
+    async removeCoupon() {
+      if (!this.cartId) return;
+      this.couponLoading = true;
+      this.couponError = null;
+      try {
+        const { data } = await cartApi.removeCoupon(this.cartId);
+        this.applyCartResponse(data);
+      } catch (err) {
+        this.couponError = extractErrorMessage(
+          err,
+          'No se pudo quitar el cupón.'
+        );
+      } finally {
+        this.couponLoading = false;
       }
     },
   },

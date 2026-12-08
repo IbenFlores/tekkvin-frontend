@@ -5,6 +5,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { productService } from '../api/products'
 import { useAuthStore } from '../stores/auth'
 import { useCartStore } from '../stores/cart'
+import PriceTag from '../components/PriceTag.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -238,7 +239,11 @@ watch(
         </p>
 
         <div class="detail-price">
-          S/ {{ Number(product.sale_price || 0).toFixed(2) }}
+          <PriceTag
+            :price="product.final_price ?? product.sale_price"
+            :list-price="product.has_discount ? product.sale_price : null"
+            :percent="product.discount_percentage"
+          />
         </div>
 
         <div
