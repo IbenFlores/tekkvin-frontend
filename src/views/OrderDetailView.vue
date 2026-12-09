@@ -11,6 +11,16 @@ const ordersStore = useOrdersStore()
 const order = computed(() => ordersStore.currentOrder)
 const justCreated = computed(() => route.query.creado === '1')
 
+const deliveryLabel = computed(() => {
+  if (!order.value) return ''
+  if (order.value.delivery_method_display) {
+    return order.value.delivery_method_display
+  }
+  return order.value.delivery_method === 'recojo_tienda'
+    ? 'Recojo en tienda'
+    : 'Envío a domicilio'
+})
+
 onMounted(() => {
   ordersStore.fetchOrderDetail(route.params.id)
 })
@@ -70,6 +80,19 @@ const handleCancel = async () => {
         </span>
       </div>
 
+      <div class="delivery-summary-box">
+        <div>
+          <span class="delivery-summary-label">Modalidad de entrega</span>
+          <p class="delivery-summary-value">{{ deliveryLabel }}</p>
+        </div>
+        <div v-if="order.delivery_method === 'recojo_tienda'" class="delivery-summary-detail">
+          Tienda Principal TEKKVIN — Cercado, Arequipa
+        </div>
+        <div v-else-if="order.delivery_address" class="delivery-summary-detail">
+          Dirección: {{ order.delivery_address }}
+        </div>
+      </div>
+
       <div class="receipt-divider"></div>
 
       <h2>Productos del pedido</h2>
@@ -105,6 +128,10 @@ const handleCancel = async () => {
       <div class="receipt-divider"></div>
 
       <div class="receipt-breakdown">
+        <div class="breakdown-row">
+          <span>Modalidad de entrega</span>
+          <span>{{ deliveryLabel }}</span>
+        </div>
         <div class="breakdown-row">
           <span>Subtotal</span>
           <span>S/ {{ Number(order.subtotal || 0).toFixed(2) }}</span>
@@ -233,6 +260,39 @@ const handleCancel = async () => {
 .status-badge.cancelled {
   background: #f1f5f9;
   color: #475569;
+}
+
+.delivery-summary-box {
+  margin-top: 1.25rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0.95rem 1.1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.delivery-summary-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.delivery-summary-value {
+  margin: 0.2rem 0 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.delivery-summary-detail {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #334155;
 }
 
 .receipt-divider {

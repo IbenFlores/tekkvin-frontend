@@ -84,7 +84,7 @@ export const useOrdersStore = defineStore('orders', {
       }
     },
 
-    async submitCheckout() {
+    async submitCheckout(deliveryData = {}) {
       const cartStore = useCartStore()
       if (!cartStore.cartId) {
         throw new Error('No hay un carrito activo para procesar.')
@@ -94,7 +94,7 @@ export const useOrdersStore = defineStore('orders', {
       this.error = null
       try {
         await this.resolveCustomerId()
-        const { data } = await ordersApi.createOrder(cartStore.cartId)
+        const { data } = await ordersApi.createOrder(cartStore.cartId, deliveryData)
         this.currentOrder = data
         cartStore.clearCartLocal()
         return data

@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useCartStore } from '@/stores/cart'
@@ -12,6 +12,16 @@ const authStore = useAuthStore()
 const cartStore = useCartStore()
 const ordersStore = useOrdersStore()
 
+const deliveryMethod = ref('envio_domicilio')
+const deliveryAddress = ref('')
+const deliveryError = ref('')
+
+const deliveryMethodLabel = computed(() =>
+  deliveryMethod.value === 'recojo_tienda'
+    ? 'Recojo en tienda'
+    : 'Envío a domicilio'
+)
+
 onMounted(async () => {
   ordersStore.error = null
   if (authStore.isAuthenticated && !authStore.user) {
@@ -20,9 +30,27 @@ onMounted(async () => {
   await cartStore.fetchCart()
 })
 
+const selectDeliveryMethod = (method) => {
+  deliveryMethod.value = method
+  deliveryError.value = ''
+}
+
 const handleConfirmOrder = async () => {
+  deliveryError.value = ''
+
+  if (deliveryMethod.value === 'envio_domicilio' && !deliveryAddress.value.trim()) {
+    deliveryError.value = 'Ingresa una dirección de entrega o selecciona recojo en tienda.'
+    return
+  }
+
   try {
-    const order = await ordersStore.submitCheckout()
+    const order = await ordersStore.submitCheckout({
+      delivery_method: deliveryMethod.value,
+      delivery_address:
+        deliveryMethod.value === 'envio_domicilio'
+          ? deliveryAddress.value.trim()
+          : '',
+    })
     router.push({
       name: 'order-detail',
       params: { id: order.id },
@@ -96,6 +124,66 @@ const handleConfirmOrder = async () => {
         </section>
 
         <section class="panel-card">
+          <p class="eyebrow">MODALIDAD DE ENTREGA</p>
+          <h2>¿Cómo deseas recibir tu pedido?</h2>
+
+          <div class="delivery-options">
+            <button
+              type="button"
+              class="delivery-option-card"
+              :class="{ active: deliveryMethod === 'envio_domicilio' }"
+              @click="selectDeliveryMethod('envio_domicilio')"
+            >
+              <div class="option-header">
+                <span class="option-title">Envío a domicilio</span>
+                <span class="option-radio">{{ deliveryMethod === 'envio_domicilio' ? '●' : '○' }}</span>
+              </div>
+              <p class="option-desc">
+                Entrega en la dirección indicada dentro de la ciudad.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              class="delivery-option-card"
+              :class="{ active: deliveryMethod === 'recojo_tienda' }"
+              @click="selectDeliveryMethod('recojo_tienda')"
+            >
+              <div class="option-header">
+                <span class="option-title">Recojo en tienda</span>
+                <span class="option-radio">{{ deliveryMethod === 'recojo_tienda' ? '●' : '○' }}</span>
+              </div>
+              <p class="option-desc">
+                Retira tu compra directamente en nuestra tienda física sin costo adicional.
+              </p>
+            </button>
+          </div>
+
+          <div v-if="deliveryMethod === 'envio_domicilio'" class="address-field-box">
+            <label for="delivery-address" class="field-label">
+              Dirección de entrega
+            </label>
+            <input
+              id="delivery-address"
+              v-model="deliveryAddress"
+              type="text"
+              maxlength="255"
+              class="address-input"
+              placeholder="Ej. Av. Ejército 710, Cayma, Arequipa"
+            />
+            <p v-if="deliveryError" class="field-error">{{ deliveryError }}</p>
+          </div>
+
+          <div v-else class="pickup-info-box">
+            <span class="pickup-badge">Punto de recojo seleccionado</span>
+            <p class="pickup-title">Tienda Principal TEKKVIN — Cercado, Arequipa</p>
+            <p class="pickup-copy">
+              Horario de atención: Lunes a Sábado de 9:00 a. m. a 7:00 p. m. Presenta tu número de pedido al acercarte a recoger tus productos.
+            </p>
+          </div>
+        </section>
+
+        <section class="panel-card">
           <p class="eyebrow">DETALLE DE PRODUCTOS</p>
           <h2>Artículos incluidos ({{ cartStore.totalItems }})</h2>
 
@@ -137,6 +225,10 @@ const handleConfirmOrder = async () => {
           <div class="summary-row">
             <span>Unidades</span>
             <span>{{ cartStore.totalItems }}</span>
+          </div>
+          <div class="summary-row">
+            <span>Entrega</span>
+            <span class="delivery-pill">{{ deliveryMethodLabel }}</span>
           </div>
           <div class="summary-row">
             <span>Subtotal</span>
@@ -311,6 +403,127 @@ const handleConfirmOrder = async () => {
   word-break: break-word;
 }
 
+.delivery-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.delivery-option-card {
+  text-align: left;
+  background: #f8fafc;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.delivery-option-card:hover {
+  border-color: #cbd5e1;
+}
+
+.delivery-option-card.active {
+  background: #fff1f2;
+  border-color: var(--red, #e00025);
+}
+
+.option-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+
+.option-title {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #111827;
+}
+
+.option-radio {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--red, #e00025);
+}
+
+.option-desc {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #4b5563;
+  line-height: 1.4;
+}
+
+.address-field-box {
+  margin-top: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.field-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.address-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #d1d5db;
+  border-radius: 9px;
+  padding: 0.72rem 0.9rem;
+  font-size: 0.94rem;
+  color: #111827;
+}
+
+.address-input:focus {
+  outline: none;
+  border-color: var(--red, #e00025);
+}
+
+.field-error {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #b91c1c;
+}
+
+.pickup-info-box {
+  margin-top: 1.1rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 1rem 1.1rem;
+}
+
+.pickup-badge {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #1e40af;
+  background: #dbeafe;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  margin-bottom: 0.45rem;
+}
+
+.pickup-title {
+  margin: 0 0 0.25rem;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.pickup-copy {
+  margin: 0;
+  font-size: 0.86rem;
+  color: #475569;
+  line-height: 1.45;
+}
+
 .order-items-list {
   display: flex;
   flex-direction: column;
@@ -386,6 +599,15 @@ const handleConfirmOrder = async () => {
   font-weight: 700;
 }
 
+.delivery-pill {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #1e40af;
+  background: #dbeafe;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+}
+
 .stock-pill {
   font-size: 0.8rem;
   font-weight: 700;
@@ -459,7 +681,8 @@ const handleConfirmOrder = async () => {
 }
 
 @media (max-width: 640px) {
-  .customer-grid {
+  .customer-grid,
+  .delivery-options {
     grid-template-columns: 1fr;
   }
 }

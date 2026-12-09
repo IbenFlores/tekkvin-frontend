@@ -20,6 +20,13 @@ const formatDate = (isoString) => {
   })
 }
 
+const getDeliveryLabel = (order) => {
+  if (order.delivery_method_display) return order.delivery_method_display
+  return order.delivery_method === 'recojo_tienda'
+    ? 'Recojo en tienda'
+    : 'Envío a domicilio'
+}
+
 const handleCancel = async (orderId) => {
   const confirmed = window.confirm(
     `¿Seguro que deseas cancelar el pedido #${orderId}? El stock será devuelto al inventario.`
@@ -79,12 +86,21 @@ const handleCancel = async (orderId) => {
             <p class="order-date">{{ formatDate(order.created) }}</p>
           </div>
 
-          <span
-            class="status-badge"
-            :class="order.status === 'registrado' ? 'registered' : 'cancelled'"
-          >
-            {{ order.status === 'registrado' ? 'Registrado' : 'Cancelado' }}
-          </span>
+          <div class="order-badges">
+            <span
+              class="delivery-badge"
+              :class="order.delivery_method === 'recojo_tienda' ? 'pickup' : 'home'"
+            >
+              {{ getDeliveryLabel(order) }}
+            </span>
+
+            <span
+              class="status-badge"
+              :class="order.status === 'registrado' ? 'registered' : 'cancelled'"
+            >
+              {{ order.status === 'registrado' ? 'Registrado' : 'Cancelado' }}
+            </span>
+          </div>
         </div>
 
         <div class="order-items-preview">
@@ -242,6 +258,7 @@ const handleCancel = async (orderId) => {
   align-items: flex-start;
   gap: 1rem;
   margin-bottom: 0.9rem;
+  flex-wrap: wrap;
 }
 
 .order-number {
@@ -254,6 +271,30 @@ const handleCancel = async (orderId) => {
   margin: 0.2rem 0 0;
   font-size: 0.86rem;
   color: #6b7280;
+}
+
+.order-badges {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.delivery-badge {
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 0.32rem 0.75rem;
+  border-radius: 999px;
+}
+
+.delivery-badge.pickup {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.delivery-badge.home {
+  background: #f3f4f6;
+  color: #374151;
 }
 
 .status-badge {

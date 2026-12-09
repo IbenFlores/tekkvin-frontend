@@ -1,8 +1,12 @@
 import apiClient from './client'
 
 export const ordersApi = {
-  createOrder(cartId) {
-    return apiClient.post('/pedidos/', { cart_id: Number(cartId) })
+  createOrder(cartId, deliveryData = {}) {
+    return apiClient.post('/pedidos/', {
+      cart_id: Number(cartId),
+      delivery_method: deliveryData.delivery_method || 'envio_domicilio',
+      delivery_address: deliveryData.delivery_address || '',
+    })
   },
 
   getOrders(customerId, page = 1) {
