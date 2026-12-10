@@ -20,6 +20,7 @@
 | **Rama principal** | `main` |
 | **Despliegue** | [tekkvin-frontend.vercel.app](https://tekkvin-frontend.vercel.app) |
 | **Stack** | Vue 3 · Vite 8 · Pinia 4 · Vue Router 5 · Axios |
+| **Despliegue (Vercel)** | [https://tekkvin-frontend.vercel.app](https://tekkvin-frontend.vercel.app) |
 
 ### Participantes
 
